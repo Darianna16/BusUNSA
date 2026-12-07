@@ -9,59 +9,69 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.unsa.busunsa.data.BusRoute
-import com.unsa.busunsa.data.MockData
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.unsa.busunsa.ui.AppViewModel
 import com.unsa.busunsa.ui.components.*
+import com.unsa.busunsa.ui.rutas.RutaGeo
+import com.unsa.busunsa.ui.rutas.lineaPunteada
 
 @Composable
-fun RoutesScreen(onRouteClick: (Int) -> Unit, onShowMap: () -> Unit) {
+fun RoutesScreen(vm: AppViewModel, onRouteClick: (Int) -> Unit, onShowMap: () -> Unit) {
+    val estado by vm.estadoBuses.collectAsStateWithLifecycle()
+    val porRuta = vm.rutas.groupBy { it.rutaId }
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar("Rutas", "${MockData.routes.size} rutas universitarias")
+        ScreenTopBar("Rutas", "${porRuta.size} rutas universitarias")
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            InfoBanner("Servicio de lunes a sábado", "6:30 a 21:30", Icons.Filled.Schedule)
-            MockData.routes.forEach { RouteCard(it, onRouteClick, onShowMap) }
+            InfoBanner("Servicio de lunes a sábado", "Salidas a las 6:00 (hacia la UNSA) y desde las 13:00 (regreso)", Icons.Filled.Schedule)
+            porRuta.forEach { (rutaId, sentidos) ->
+                val enServicio = estado.buses.count { it.rutaId == rutaId }
+                RouteCard(sentidos, enServicio, onRouteClick, onShowMap)
+            }
         }
     }
 }
 
 @Composable
-private fun RouteCard(route: BusRoute, onClick: (Int) -> Unit, onShowMap: () -> Unit) {
+private fun RouteCard(sentidos: List<RutaGeo>, enServicio: Int, onClick: (Int) -> Unit, onShowMap: () -> Unit) {
+    val route = sentidos.first()
+    val color = Color(route.colorArgb)
+    val salidas = sentidos.flatMap { it.salidas }.distinct().sorted()
     AppCard(contentPadding = 0.dp) {
         Row(
-            Modifier.clickable { onClick(route.id) }.padding(14.dp),
+            Modifier.clickable { onClick(route.rutaId) }.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BusBadge(route.id, route.color)
+            BusBadge(route.rutaId, color)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("RUTA ${route.id}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(route.name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                RouteLine(route.color, route.dashed)
+                Text("RUTA ${route.rutaId}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(route.nombre, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                RouteLine(color, lineaPunteada(route.rutaId))
                 Spacer(Modifier.height(4.dp))
-                Text("Salidas: ${route.departures}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Salidas: ${salidas.joinToString(", ")}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 Pill(
-                    route.status,
-                    if (route.status == "En ruta") Icons.Filled.DirectionsBus else Icons.Filled.Place,
+                    if (enServicio > 0) "En ruta" else "Sin buses ahora",
+                    if (enServicio > 0) Icons.Filled.DirectionsBus else Icons.Filled.Schedule,
                     MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.onSurface
                 )
             }
             Icon(Icons.Filled.ChevronRight, null)
         }
         HorizontalDivider()
-        TextButton(onClick = onShowMap, modifier = Modifier.fillMaxWidth()) {
+        TextButton(onClick = onShowMap, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Icon(Icons.Filled.Map, null, Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text("Ver en el mapa", fontWeight = FontWeight.SemiBold)

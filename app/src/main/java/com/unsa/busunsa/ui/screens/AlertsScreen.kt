@@ -51,7 +51,7 @@ fun AlertsScreen(vm: AppViewModel, onAlertClick: (Int) -> Unit) {
             if (type == AlertType.BUS) {
                 TextButton(onClick = {
                     MockData.alerts.forEach { if (it.id !in vm.readAlerts) vm.readAlerts.add(it.id) }
-                }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
                     Text("Marcar todos como leídos", fontWeight = FontWeight.SemiBold)
                 }
             }

@@ -15,11 +15,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.unsa.busunsa.ui.AppViewModel
 import com.unsa.busunsa.ui.components.*
 
 private val steps = listOf(
@@ -30,15 +33,15 @@ private val steps = listOf(
 )
 
 private val faqs = listOf(
-    "¿Cómo cambio mi paradero?" to "Ve a Perfil, toca tu ruta y elige Editar.",
-    "¿El tiempo de llegada es exacto?" to "Es una estimación que se actualiza cada 15 segundos según la ubicación del bus.",
+    "¿Cómo cambio mi paradero?" to "Ve a Rutas, abre tu ruta y toca la estrella junto al paradero.",
+    "¿El tiempo de llegada es exacto?" to "Es una estimación que se actualiza cada 5 segundos según la ubicación del bus y su velocidad promedio.",
     "¿Qué significan los estados de aforo?" to "Hay asientos, Casi lleno y Lleno: indican cuánta gente va en el bus informada por el conductor.",
     "¿Cómo activo los avisos por voz?" to "En Perfil > Accesibilidad activa \"Aviso por voz\".",
     "¿Qué hago si perdí un objeto?" to "Escribe a transporte@unsa.edu.pe indicando ruta, hora y descripción del objeto."
 )
 
 @Composable
-fun HelpScreen(onBack: () -> Unit) {
+fun HelpScreen(vm: AppViewModel, onBack: () -> Unit) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var open by rememberSaveable { mutableIntStateOf(0) }
 
@@ -70,10 +73,13 @@ fun HelpScreen(onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { if (step > 0) step-- }, enabled = step > 0) { Text("Anterior") }
+                    TextButton(
+                        onClick = { if (step > 0) step-- }, enabled = step > 0,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) { Text("Anterior") }
                     Button(
                         onClick = { if (step < steps.lastIndex) step++ else onBack() },
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.heightIn(min = 48.dp)
                     ) { Text(if (step < steps.lastIndex) "Siguiente" else "Listo") }
                 }
             }
@@ -81,7 +87,13 @@ fun HelpScreen(onBack: () -> Unit) {
             SectionLabel("PREGUNTAS FRECUENTES")
             AppCard(contentPadding = 0.dp) {
                 faqs.forEachIndexed { i, (q, a) ->
-                    Column(Modifier.clickable { open = if (open == i) -1 else i }.padding(14.dp)) {
+                    // Pregunta desplegable: TalkBack dice si está "expandida" o "contraída".
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .clickable(onClickLabel = if (open == i) "contraer" else "expandir") { open = if (open == i) -1 else i }
+                            .semantics { stateDescription = if (open == i) "Expandida" else "Contraída" }
+                            .padding(14.dp)
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(q, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
                             Icon(if (open == i) Icons.Filled.Remove else Icons.Filled.Add, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
@@ -98,15 +110,23 @@ fun HelpScreen(onBack: () -> Unit) {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary).padding(16.dp)
             ) {
+                val sobrePrimario = MaterialTheme.colorScheme.onPrimary
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Email, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Email, null, tint = sobrePrimario, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Contacto", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Contacto", color = sobrePrimario, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("transporte@unsa.edu.pe", color = Color.White, fontSize = 13.sp)
-                Text("Central: (054) 391911", color = Color.White, fontSize = 13.sp)
+                Text("transporte@unsa.edu.pe", color = sobrePrimario, fontSize = 13.sp)
+                Text("Central: (054) 391911", color = sobrePrimario, fontSize = 13.sp)
             }
+
+            SectionLabel("AVANZADO")
+            SwitchRow(
+                "Modo demostración",
+                "Usa buses simulados sin internet (plan B si Firebase no responde)",
+                vm.usarDatosSimulados
+            ) { vm.usarDatosSimulados = it }
         }
     }
 }

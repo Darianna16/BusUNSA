@@ -1,15 +1,17 @@
 package com.unsa.busunsa.ui.screens
 
-import androidx.compose.foundation.Canvas
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,92 +19,90 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.unsa.busunsa.data.BusUi
-import com.unsa.busunsa.data.MockData
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.unsa.busunsa.ui.AppViewModel
+import com.unsa.busunsa.ui.EstadoBusesUi
 import com.unsa.busunsa.ui.components.*
+import com.unsa.busunsa.ui.estado.BusEstadoUi
+import com.unsa.busunsa.ui.estado.EstadoLlegada
+import com.unsa.busunsa.ui.estado.SentidoUi
+import com.unsa.busunsa.ui.mapa.ControlMapa
+import com.unsa.busunsa.ui.mapa.MapaOsm
 import com.unsa.busunsa.ui.theme.*
 
 @Composable
-fun MapScreen(vm: AppViewModel, onBusClick: (routeId: Int) -> Unit) {
+fun MapScreen(vm: AppViewModel, onBusClick: (busId: String) -> Unit) {
     var listMode by rememberSaveable { mutableStateOf(false) }
-    if (listMode) ListView(vm, onBusClick) { listMode = false }
-    else MapView(vm, onBusClick) { listMode = true }
+    val estado by vm.estadoBuses.collectAsStateWithLifecycle()
+    if (listMode) ListView(vm, estado, onBusClick) { listMode = false }
+    else MapView(vm, estado, onBusClick) { listMode = true }
 }
 
+/** Selector Mapa / Lista. Cada opción mide al menos 48 dp de alto (WCAG 2.5.8). */
 @Composable
 private fun MapListToggle(listSelected: Boolean, onMap: () -> Unit, onList: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier.clip(shape).background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outline, shape).padding(3.dp)
+            .selectableGroup()
     ) {
-        ToggleItem("Mapa", Icons.Filled.Map, !listSelected, onMap, Modifier.weight(1f, fill = false))
-        ToggleItem("Lista", Icons.Filled.SwapHoriz, listSelected, onList, Modifier.weight(1f, fill = false))
+        ToggleItem("Mapa", Icons.Filled.Map, !listSelected, onMap)
+        ToggleItem("Lista", Icons.AutoMirrored.Filled.List, listSelected, onList)
     }
 }
 
 @Composable
-private fun ToggleItem(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun ToggleItem(text: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(9.dp)
     Row(
-        modifier.widthIn(min = 100.dp).clip(shape)
+        Modifier.widthIn(min = 100.dp).heightIn(min = 48.dp).clip(shape)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .then(if (selected) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(6.dp))
         Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
     }
 }
 
-/** Mapa simulado dibujado con Canvas. Para el mapa real ver README (maps-compose). */
+/**
+ * Vista con mapa. En vertical: mapa arriba y panel abajo. En horizontal: lado a lado (WCAG 1.3.4).
+ * El panel nunca tapa el mapa ni los botones, y tiene scroll propio si el texto es muy grande.
+ */
 @Composable
-private fun FakeMap(highContrast: Boolean, modifier: Modifier) {
-    val bg = if (highContrast) Color.White else Color(0xFFE9ECE4)
-    val street = if (highContrast) Color.Black else Color.White
-    Canvas(modifier.background(bg)) {
-        val w = size.width
-        val h = size.height
-        val sw = if (highContrast) 6f else 14f
-        for (i in 1..5) drawLine(street, Offset(0f, h * i / 6f), Offset(w, h * i / 6f + (i % 2) * 40f), strokeWidth = sw)
-        for (i in 1..3) drawLine(street, Offset(w * i / 4f, 0f), Offset(w * i / 4f + 30f, h), strokeWidth = sw)
-        val river = Path().apply {
-            moveTo(0f, h * 0.62f); cubicTo(w * 0.3f, h * 0.5f, w * 0.6f, h * 0.8f, w, h * 0.6f)
-        }
-        drawPath(river, Color(0xFFA9D6E5), style = Stroke(width = 18f))
-        val route = Path().apply {
-            moveTo(w * 0.1f, h * 0.1f); cubicTo(w * 0.5f, h * 0.05f, w * 0.6f, h * 0.4f, w * 0.75f, h * 0.7f)
-        }
-        drawPath(route, Maroon, style = Stroke(width = 12f, cap = StrokeCap.Round))
-        listOf(Offset(w * 0.35f, h * 0.14f), Offset(w * 0.62f, h * 0.3f)).forEach {
-            drawCircle(Color.White, 18f, it); drawCircle(Maroon, 11f, it)
-        }
-        val u = Offset(w * 0.4f, h * 0.5f)
-        drawCircle(BlueUnsa.copy(alpha = 0.25f), 36f, u); drawCircle(Color.White, 16f, u); drawCircle(BlueUnsa, 11f, u)
-    }
-}
+private fun MapView(vm: AppViewModel, estado: EstadoBusesUi, onBusClick: (String) -> Unit, onList: () -> Unit) {
+    val control = remember { ControlMapa() }
+    val sentido = vm.sentidoActual(estado.buses)
+    val rutaFavorita = vm.ruta(vm.favoriteRouteId, sentido)
+    val paradero = rutaFavorita?.paradero(vm.favoritos.paradero(sentido))
+    // La ruta favorita primero (se dibuja encima); luego las demás del mismo sentido.
+    val rutas = listOfNotNull(rutaFavorita) + vm.rutas.filter { it.sentido == sentido && it !== rutaFavorita }
+    val horizontal = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-@Composable
-private fun MapView(vm: AppViewModel, onBusClick: (Int) -> Unit, onList: () -> Unit) {
-    Box(Modifier.fillMaxSize()) {
-        FakeMap(vm.highContrast, Modifier.fillMaxSize())
-
-        Row(
-            Modifier.align(Alignment.TopStart).padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
+    val mapa: @Composable (Modifier) -> Unit = { modifier ->
+        Box(modifier) {
+            MapaOsm(
+                rutas = rutas, buses = estado.buses, paraderoFavorito = paradero,
+                altoContraste = vm.highContrast, modoOscuro = vm.darkMode,
+                control = control, onBusClick = onBusClick, modifier = Modifier.fillMaxSize()
+            )
+            Column(Modifier.align(Alignment.TopStart).padding(12.dp)) {
                 Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp) {
                     Box(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                         BrandLogo(size = 14f, color = MaterialTheme.colorScheme.onSurface)
@@ -111,113 +111,154 @@ private fun MapView(vm: AppViewModel, onBusClick: (Int) -> Unit, onList: () -> U
                 Spacer(Modifier.height(8.dp))
                 MapListToggle(false, {}, onList)
             }
-        }
-
-        Column(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            MapRoundButton(Icons.Filled.Add, "Acercar")
-            MapRoundButton(Icons.Filled.Remove, "Alejar")
-        }
-
-        Column(Modifier.align(Alignment.BottomCenter)) {
-            Surface(
-                Modifier.align(Alignment.End).padding(12.dp),
-                shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp
+            // Controles del mapa abajo a la derecha, en una sola columna (no se enciman).
+            Column(
+                Modifier.align(Alignment.BottomEnd).padding(12.dp),
+                horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.MyLocation, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Mi ubicación", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                MapRoundButton(Icons.Filled.Add, "Acercar") { control.acercar() }
+                MapRoundButton(Icons.Filled.Remove, "Alejar") { control.alejar() }
+                if (paradero != null) {
+                    Surface(
+                        onClick = { control.centrarEn(paradero.lat, paradero.lng) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.MyLocation, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Mi ubicación", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
             }
-            BottomSheetPanel(vm, onBusClick)
+        }
+    }
+
+    if (horizontal) {
+        Row(Modifier.fillMaxSize()) {
+            mapa(Modifier.weight(1f).fillMaxHeight())
+            PanelInferior(vm, estado, onBusClick, Modifier.fillMaxWidth(0.45f).fillMaxHeight())
+        }
+    } else {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val altoMaximoPanel = maxHeight * 0.55f
+            Column(Modifier.fillMaxSize()) {
+                mapa(Modifier.weight(1f).fillMaxWidth())
+                PanelInferior(vm, estado, onBusClick, Modifier.fillMaxWidth().heightIn(max = altoMaximoPanel))
+            }
         }
     }
 }
 
 @Composable
-private fun MapRoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String) {
+private fun MapRoundButton(icon: ImageVector, desc: String, onClick: () -> Unit) {
     Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp) {
-        IconButton(onClick = { /* TODO zoom */ }) { Icon(icon, desc) }
+        IconButton(onClick = onClick) { Icon(icon, desc) }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BottomSheetPanel(vm: AppViewModel, onBusClick: (Int) -> Unit) {
-    val next = MockData.buses.first()
-    val route = MockData.route(next.routeId)
-    val other = MockData.buses[1]
-    Surface(
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Box(
-                Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp)
-                    .clip(CircleShape).background(MaterialTheme.colorScheme.outline)
-            )
-            Spacer(Modifier.height(12.dp))
+private fun PanelInferior(vm: AppViewModel, estado: EstadoBusesUi, onBusClick: (String) -> Unit, modifier: Modifier) {
+    val sentido = vm.sentidoActual(estado.buses)
+    val paradero = vm.favoritos.paradero(sentido)
+    val proximo = estado.buses.firstOrNull { it.rutaId == vm.favoriteRouteId }
+    val otros = estado.buses.filter { it !== proximo }
+    Surface(modifier, color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(AmberBg),
                     contentAlignment = Alignment.Center
                 ) { Icon(Icons.Filled.Star, null, tint = AmberFg, modifier = Modifier.size(18.dp)) }
                 Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("PARADERO FAVORITO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(vm.favoriteStop, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                    Text(
+                        "PARADERO FAVORITO · ${SentidoUi.etiqueta(sentido).uppercase()}",
+                        fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(paradero, fontWeight = FontWeight.Bold)
                 }
-                Box(Modifier.size(7.dp).clip(CircleShape).background(GreenFg))
-                Spacer(Modifier.width(4.dp))
-                Text("EN VIVO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = GreenFg)
+                Spacer(Modifier.width(8.dp))
+                EstadoFuente(vm.liveUpdates, estado.datosSimulados)
             }
             Spacer(Modifier.height(10.dp))
-            AppCard(onClick = { onBusClick(next.routeId) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BusBadge(next.routeId, route.color)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("PRÓXIMO BUS · RUTA ${next.routeId}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Llega en ${next.minutes} min", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            OccupancyChip(next.occupancy)
-                            Spacer(Modifier.width(8.dp))
-                            Text("a ${next.stopsAway} paraderos", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    Icon(Icons.Filled.ChevronRight, null)
-                }
+            when {
+                // WCAG 3.3.1 / 4.1.3: el error se describe en texto y TalkBack lo anuncia.
+                estado.error != null -> InfoBanner(
+                    estado.error, null, Icons.Filled.Warning, RedBg, RedFg,
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+                estado.cargando -> Text("Buscando buses…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                proximo == null -> InfoBanner(
+                    "No hay buses de la Ruta ${vm.favoriteRouteId} en servicio ahora.",
+                    "Revisa los horarios en la pestaña Rutas.", Icons.Filled.Schedule
+                )
+                else -> BusArrivalCard(proximo, onBusClick, enVivo = true)
             }
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("También pasa:", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(8.dp))
-                Row(
-                    Modifier.clip(RoundedCornerShape(50)).border(1.dp, OrangeRoute, RoundedCornerShape(50))
-                        .clickable { onBusClick(other.routeId) }.padding(horizontal = 6.dp, vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            if (otros.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    BusBadge(other.routeId, OrangeRoute, size = 20.dp)
-                    Text("  •••  ", color = OrangeRoute, fontSize = 11.sp)
+                    Text(
+                        "También pasa:", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    )
+                    otros.forEach { bus -> ChipOtroBus(bus, onBusClick) }
                 }
             }
             Spacer(Modifier.height(8.dp))
-            AppCard(contentPadding = 12.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Actualizaciones activas", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Text("Ubicación cada 15 segundos", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Switch(checked = vm.liveUpdates, onCheckedChange = { vm.liveUpdates = it })
-                }
-            }
+            SwitchRow("Actualizaciones activas", "Ubicación cada 5 segundos", vm.liveUpdates) { vm.liveUpdates = it }
         }
     }
 }
 
+/** Chip de "También pasa": 48 dp de alto y una descripción completa para TalkBack. */
 @Composable
-private fun ListView(vm: AppViewModel, onBusClick: (Int) -> Unit, onMap: () -> Unit) {
+private fun ChipOtroBus(bus: BusEstadoUi, onBusClick: (String) -> Unit) {
+    val color = Color(bus.colorArgb)
+    Surface(
+        onClick = { onBusClick(bus.busId) },
+        modifier = Modifier.heightIn(min = 48.dp).semantics {
+            contentDescription = "${bus.descripcionAccesible}. Ver detalle"
+            role = Role.Button
+        },
+        shape = RoundedCornerShape(50),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, color),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            BusBadge(bus.rutaId, color, size = 28.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(bus.textoLlegada, fontSize = 12.sp)
+        }
+    }
+}
+
+/** "EN VIVO" (Firebase), "DEMO" (plan B) o "EN PAUSA". Punto de color + TEXTO (no solo color). */
+@Composable
+private fun EstadoFuente(enVivo: Boolean, simulados: Boolean) {
+    val (texto, color) = when {
+        !enVivo -> "EN PAUSA" to MaterialTheme.colorScheme.onSurfaceVariant
+        simulados -> "DEMO" to ColoresEstado.ambar
+        else -> "EN VIVO" to ColoresEstado.verde
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(4.dp))
+        Text(texto, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = color)
+    }
+}
+
+@Composable
+private fun ListView(vm: AppViewModel, estado: EstadoBusesUi, onBusClick: (String) -> Unit, onMap: () -> Unit) {
+    val sentido = vm.sentidoActual(estado.buses)
+    val paradero = vm.favoritos.paradero(sentido)
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar("Buses cerca de ti", "${vm.favoriteStop} · actualizado ahora")
+        ScreenTopBar("Buses cerca de ti", "$paradero · ${SentidoUi.etiqueta(sentido)}")
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -227,40 +268,120 @@ private fun ListView(vm: AppViewModel, onBusClick: (Int) -> Unit, onMap: () -> U
                 "Vista accesible sin mapa", "Información ordenada para facilitar la lectura.",
                 Icons.Filled.Check
             )
-            SectionLabel("Próximas llegadas")
-            MockData.buses.forEach { BusArrivalCard(it, onBusClick) }
-            AppCard {
-                Text("Paradero ${vm.favoriteStop}", fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(4.dp))
-                Text("Sentido: campus universitario", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Schedule, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Próxima salida programada: 7:30", fontSize = 13.sp)
-                }
+            estado.error?.let {
+                InfoBanner(it, null, Icons.Filled.Warning, RedBg, RedFg, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
+            SectionLabel("Próximas llegadas")
+            if (!estado.cargando && estado.buses.isEmpty() && estado.error == null) {
+                Text("No hay buses en servicio en este momento.")
+            }
+            estado.buses.forEach { BusArrivalCard(it, onBusClick, conParaderos = true) }
         }
     }
 }
 
+/**
+ * Tarjeta de un bus. En la vista Lista ([conParaderos] = true) muestra además los paraderos que faltan
+ * hasta el del estudiante, marcando el siguiente y el suyo (RF05).
+ * mergeDescendants = true: TalkBack la lee como un solo bloque, de arriba hacia abajo.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BusArrivalCard(bus: BusUi, onBusClick: (Int) -> Unit) {
-    val route = MockData.route(bus.routeId)
-    AppCard(onClick = { onBusClick(bus.routeId) }) {
+private fun BusArrivalCard(
+    bus: BusEstadoUi,
+    onBusClick: (String) -> Unit,
+    conParaderos: Boolean = false,
+    /** true solo en el bus que espera el estudiante: TalkBack anuncia los cambios de ETA y aforo. */
+    enVivo: Boolean = false
+) {
+    // "Lleno" o "llega en 1 min" interrumpen (Assertive); lo demás espera su turno (Polite).
+    val modo = if (bus.esUrgente) LiveRegionMode.Assertive else LiveRegionMode.Polite
+    val vivo = if (enVivo) Modifier.semantics { liveRegion = modo } else Modifier
+    AppCard(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        onClick = { onBusClick(bus.busId) }
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BusBadge(bus.routeId, route.color)
+            BusBadge(bus.rutaId, Color(bus.colorArgb))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("PRÓXIMO BUS · RUTA ${bus.routeId}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Llega en ${bus.minutes} min", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OccupancyChip(bus.occupancy)
-                    Spacer(Modifier.width(8.dp))
-                    Text("a ${bus.stopsAway} paraderos", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "${bus.codigo.uppercase()} · RUTA ${bus.rutaId} · ${SentidoUi.etiqueta(bus.sentido).uppercase()}",
+                    fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                // El texto solo cambia cuando cambia el minuto o el estado: no se anuncia en cada lectura.
+                Text(bus.textoLlegada, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = vivo)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    OccupancyChip(bus.aforo, vivo)
+                    if (bus.estado == EstadoLlegada.EN_CAMINO) {
+                        Text(
+                            textoParaderos(bus.paraderosFaltantes), fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        )
+                    }
                 }
             }
             Icon(Icons.Filled.ChevronRight, null)
         }
+        if (conParaderos) {
+            Spacer(Modifier.height(12.dp))
+            ParaderosPorRecorrer(bus)
+        }
+    }
+}
+
+private fun textoParaderos(n: Int) = if (n == 1) "a 1 paradero" else "a $n paraderos"
+
+/** Lista vertical: siguiente paradero → … → tu paradero. */
+@Composable
+private fun ParaderosPorRecorrer(bus: BusEstadoUi) {
+    when {
+        bus.porRecorrer.isNotEmpty() -> {
+            Text(
+                "Paraderos hasta el tuyo (${bus.porRecorrer.size}):",
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(4.dp))
+            val color = Color(bus.colorArgb)
+            bus.porRecorrer.forEachIndexed { i, p ->
+                Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                    // Línea vertical + punto, como un mini recorrido (decorativo).
+                    Box(Modifier.width(24.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        // El primero solo dibuja la mitad de abajo; el último, la mitad de arriba.
+                        val alto = if (bus.porRecorrer.size == 1) 0f else if (i == 0 || i == bus.porRecorrer.lastIndex) 0.5f else 1f
+                        Box(
+                            Modifier.align(if (i == 0) Alignment.BottomCenter else Alignment.TopCenter)
+                                .width(3.dp).fillMaxHeight(alto).background(color)
+                        )
+                        if (p.esTuyo) Icon(Icons.Filled.Star, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                        else Box(Modifier.size(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).border(3.dp, color, CircleShape))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        // La etiqueta va en texto, no solo con color o ícono (WCAG 1.4.1).
+                        val etiqueta = when {
+                            p.esTuyo && p.esSiguiente -> "Siguiente y tu paradero"
+                            p.esTuyo -> "Tu paradero"
+                            p.esSiguiente -> "Siguiente paradero"
+                            else -> null
+                        }
+                        if (etiqueta != null) {
+                            Text(etiqueta.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
+                        Text(p.nombre, fontSize = 14.sp, fontWeight = if (p.esTuyo) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+            }
+        }
+        bus.estado == EstadoLlegada.YA_PASO ->
+            Text("Este bus ya pasó por ${bus.paraderoFavorito}.", fontSize = 13.sp)
+        bus.estado == EstadoLlegada.FUERA_DE_RECORRIDO ->
+            Text("${bus.paraderoFavorito} no está en este recorrido.", fontSize = 13.sp)
+        bus.estado == EstadoLlegada.SIN_SENAL ->
+            Text("No sabemos por dónde va: no hay lecturas precisas en el último minuto.", fontSize = 13.sp)
     }
 }

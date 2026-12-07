@@ -2,6 +2,8 @@ package com.unsa.busunsa.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -24,7 +26,7 @@ fun AlertDetailScreen(alertId: Int, onBack: () -> Unit, onShowMap: () -> Unit) {
     val origin = if (alert.type == AlertType.BUS) "MI BUS" else "UNIVERSIDAD"
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar("Detalle del aviso", onBack = onBack)
-        Column(Modifier.weight(1f).padding(16.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
             AppCard {
                 Box(
                     Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))

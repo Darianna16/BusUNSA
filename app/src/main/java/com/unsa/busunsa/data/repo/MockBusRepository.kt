@@ -10,7 +10,7 @@ import kotlin.random.Random
 
 /**
  * Plan B sin internet: mueve un bus por cada ruta leyendo el mismo GeoJSON
- * que usa el simulador en Python (assets/rutas/*.geojson).
+ * que usa el simulador en Python (los archivos .geojson de assets/rutas/).
  * Respeta el contrato: misma forma de datos que FirebaseBusRepository.
  */
 class MockBusRepository(

@@ -17,6 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -32,7 +37,7 @@ fun AppCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = MaterialTheme.colorScheme.outline,
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
     contentPadding: Dp = 14.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -64,23 +69,38 @@ fun Pill(text: String, icon: ImageVector?, bg: Color, fg: Color) {
     }
 }
 
+/** Texto completo que lee TalkBack para un nivel de aforo, ej. "Aforo: casi lleno". */
+fun descripcionAforo(occ: Occupancy): String = "Aforo: ${occ.label.lowercase()}"
+
+/**
+ * Aforo con ÍCONO + TEXTO + color (WCAG 1.4.1: nunca solo el color).
+ * Los colores del chip son fijos (fondo claro) y dan ≥ 5,3:1 también en modo oscuro.
+ */
 @Composable
-fun OccupancyChip(occ: Occupancy) {
-    when (occ) {
-        Occupancy.SEATS -> Pill(occ.label, Icons.Filled.Check, GreenBg, GreenFg)
-        Occupancy.ALMOST -> Pill(occ.label, Icons.Filled.Warning, AmberBg, AmberFg)
-        Occupancy.FULL -> Pill(occ.label, Icons.Filled.Close, RedBg, RedFg)
+fun OccupancyChip(occ: Occupancy, modifier: Modifier = Modifier) {
+    Box(modifier.semantics(mergeDescendants = true) { contentDescription = descripcionAforo(occ) }) {
+        when (occ) {
+            Occupancy.SEATS -> Pill(occ.label, Icons.Filled.Check, GreenBg, GreenFg)
+            Occupancy.ALMOST -> Pill(occ.label, Icons.Filled.Warning, AmberBg, AmberFg)
+            Occupancy.FULL -> Pill(occ.label, Icons.Filled.Close, RedBg, RedFg)
+        }
     }
 }
 
+/**
+ * Círculo con el número de ruta. Es decorativo para TalkBack (el número ya está en el texto de al lado),
+ * y su número no crece con el tamaño de texto para que siempre quepa en el círculo.
+ */
 @Composable
 fun BusBadge(number: Int, color: Color, size: Dp = 44.dp) {
+    val fontSize = with(LocalDensity.current) { (size * 0.4f).toSp() }
     Box(
         Modifier.size(size).clip(CircleShape).background(color)
-            .border(3.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+            .border(3.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+            .clearAndSetSemantics { },
         contentAlignment = Alignment.Center
     ) {
-        Text("$number", color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.4f).sp)
+        Text("$number", color = Color.White, fontWeight = FontWeight.Bold, fontSize = fontSize, lineHeight = fontSize)
     }
 }
 
@@ -101,7 +121,7 @@ fun InfoBanner(
     ) {
         Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(title, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             if (subtitle != null) Text(subtitle, color = fg, fontSize = 12.sp)
         }
@@ -133,7 +153,7 @@ fun ScreenTopBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? 
             if (onBack != null) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") }
             }
-            Column {
+            Column(Modifier.weight(1f).semantics { heading() }) {
                 Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 if (subtitle != null) {
                     Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -177,7 +197,7 @@ fun SectionLabel(text: String) {
     Text(
         text, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 6.dp)
+        modifier = Modifier.padding(start = 4.dp, top = 6.dp).semantics { heading() }
     )
 }
 
@@ -194,10 +214,13 @@ fun AppBottomBar(selected: Int, alertBadge: Int, onSelect: (Int) -> Unit) {
             NavigationBarItem(
                 selected = selected == i,
                 onClick = { onSelect(i) },
+                // El ícono es decorativo: la etiqueta de texto ya dice "Mapa", "Rutas"...
                 icon = {
                     if (i == 2 && alertBadge > 0) {
-                        BadgedBox(badge = { Badge { Text("$alertBadge") } }) { Icon(icon, label) }
-                    } else Icon(icon, label)
+                        BadgedBox(badge = {
+                            Badge(Modifier.semantics { contentDescription = "$alertBadge sin leer" }) { Text("$alertBadge") }
+                        }) { Icon(icon, null) }
+                    } else Icon(icon, null)
                 },
                 label = { Text(label, fontSize = 11.sp) },
                 colors = NavigationBarItemDefaults.colors(

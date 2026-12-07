@@ -23,7 +23,7 @@ object Routes {
     const val SPLASH = "splash"
     const val LOGIN = "login"
     const val MAP = "map"
-    const val BUS_DETAIL = "busDetail/{routeId}"
+    const val BUS_DETAIL = "busDetail/{busId}"
     const val ROUTES = "routes"
     const val ROUTE_DETAIL = "routeDetail/{routeId}"
     const val ALERTS = "alerts"
@@ -32,7 +32,7 @@ object Routes {
     const val ACCESSIBILITY = "accessibility"
     const val HELP = "help"
 
-    fun busDetail(routeId: Int) = "busDetail/$routeId"
+    fun busDetail(busId: String) = "busDetail/$busId"
     fun routeDetail(routeId: Int) = "routeDetail/$routeId"
     fun alertDetail(alertId: Int) = "alertDetail/$alertId"
 }
@@ -83,10 +83,10 @@ fun BusUnsaApp(vm: AppViewModel) {
             }
             composable(
                 Routes.BUS_DETAIL,
-                arguments = listOf(navArgument("routeId") { type = NavType.IntType })
+                arguments = listOf(navArgument("busId") { type = NavType.StringType })
             ) {
                 BusDetailScreen(
-                    routeId = it.arguments?.getInt("routeId") ?: 1,
+                    busId = it.arguments?.getString("busId").orEmpty(),
                     vm = vm,
                     onBack = { nav.popBackStack() },
                     onBackToMap = { nav.goToTab(Routes.MAP) }
@@ -94,6 +94,7 @@ fun BusUnsaApp(vm: AppViewModel) {
             }
             composable(Routes.ROUTES) {
                 RoutesScreen(
+                    vm,
                     onRouteClick = { nav.navigate(Routes.routeDetail(it)) },
                     onShowMap = { nav.goToTab(Routes.MAP) }
                 )
@@ -135,7 +136,7 @@ fun BusUnsaApp(vm: AppViewModel) {
                 )
             }
             composable(Routes.ACCESSIBILITY) { AccessibilityScreen(vm) { nav.popBackStack() } }
-            composable(Routes.HELP) { HelpScreen { nav.popBackStack() } }
+            composable(Routes.HELP) { HelpScreen(vm) { nav.popBackStack() } }
         }
     }
 }

@@ -9,76 +9,114 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.unsa.busunsa.data.MockData
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.unsa.busunsa.data.Occupancy
 import com.unsa.busunsa.ui.AppViewModel
 import com.unsa.busunsa.ui.components.*
-import com.unsa.busunsa.ui.theme.AmberFg
+import com.unsa.busunsa.ui.estado.BusEstadoUi
+import com.unsa.busunsa.ui.estado.EstadoLlegada
+import com.unsa.busunsa.ui.estado.SentidoUi
+import com.unsa.busunsa.ui.theme.ColoresEstado
 
 @Composable
-fun BusDetailScreen(routeId: Int, vm: AppViewModel, onBack: () -> Unit, onBackToMap: () -> Unit) {
-    val route = MockData.route(routeId)
-    val bus = MockData.busOfRoute(routeId)
+fun BusDetailScreen(busId: String, vm: AppViewModel, onBack: () -> Unit, onBackToMap: () -> Unit) {
+    val estado by vm.estadoBuses.collectAsStateWithLifecycle()
+    val bus = estado.buses.firstOrNull { it.busId == busId }
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar("Ruta $routeId · ${route.name}", "${bus.code} · actualizado hace 10 s", onBack)
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Tarjeta azul de llegada
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primary).padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BusBadge(routeId, route.color, size = 52.dp)
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text("LLEGA A ${vm.favoriteStop.uppercase()} EN", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.85f))
-                    Text("${bus.minutes} min", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                }
-            }
-            // Aforo
-            AppCard {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column {
-                        Text("AFORO INFORMADO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(4.dp))
-                        OccupancyChip(bus.occupancy)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("ESTADO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(4.dp))
-                        Pill(route.status, Icons.Filled.DirectionsBus, MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                LinearProgressIndicator(
-                    progress = { bus.occupancyPct / 100f },
-                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
-                    color = AmberFg
+        if (bus == null) {
+            ScreenTopBar("Detalle del bus", onBack = onBack)
+            Column(Modifier.weight(1f).padding(16.dp)) {
+                InfoBanner(
+                    if (estado.cargando) "Buscando el bus…" else "Este bus ya no está en servicio.",
+                    null, Icons.Filled.Info
                 )
-                Spacer(Modifier.height(6.dp))
-                Text("Ocupación aproximada: ${bus.occupancyPct} %", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            // Recorrido
-            AppCard {
-                Text("Tu recorrido", fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(10.dp))
-                RecorridoRow(Icons.Filled.DirectionsBus, "El bus está en Av. Ejército", "A 2 paraderos de ti", false)
-                HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                RecorridoRow(Icons.Filled.Star, "Subes en ${vm.favoriteStop}", "Llegada estimada: 7:35", true)
-                HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                RecorridoRow(Icons.Filled.Place, "Bajas en Terminal UNSA", "Llegada estimada: 7:43", false)
-            }
+        } else {
+            ScreenTopBar(
+                "Ruta ${bus.rutaId} · ${bus.rutaNombre}",
+                "${bus.codigo} · ${SentidoUi.etiqueta(bus.sentido)}", onBack
+            )
+            DetalleBus(bus, Modifier.weight(1f))
         }
         Box(Modifier.padding(16.dp)) {
             PrimaryButton("Volver al mapa", onBackToMap, icon = Icons.Filled.Map)
+        }
+    }
+}
+
+@Composable
+private fun DetalleBus(bus: BusEstadoUi, modifier: Modifier) {
+    val modo = if (bus.esUrgente) LiveRegionMode.Assertive else LiveRegionMode.Polite
+    Column(
+        modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Tarjeta azul de llegada
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primary).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BusBadge(bus.rutaId, Color(bus.colorArgb), size = 52.dp)
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text(
+                    "${bus.paraderoFavorito.uppercase()}", fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+                Text(
+                    bus.textoLlegada, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.semantics { liveRegion = modo }
+                )
+            }
+        }
+        // Aforo
+        AppCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("AFORO INFORMADO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(4.dp))
+                    OccupancyChip(bus.aforo, Modifier.semantics { liveRegion = modo })
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            LinearProgressIndicator(
+                progress = { bus.aforoPct / 100f },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
+                color = when (bus.aforo) {
+                    Occupancy.SEATS -> ColoresEstado.verde
+                    Occupancy.ALMOST -> ColoresEstado.ambar
+                    Occupancy.FULL -> ColoresEstado.rojo
+                }
+            )
+            Spacer(Modifier.height(6.dp))
+            Text("Ocupación aproximada: ${bus.aforoPct} %", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        // Recorrido
+        AppCard {
+            Text("Tu recorrido", fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            val dondeEsta = when (bus.estado) {
+                EstadoLlegada.SIN_SENAL -> "Sin señal del bus" to "Mostramos su última posición conocida"
+                else -> "Próximo paradero: ${bus.siguienteParadero ?: "fin del recorrido"}" to
+                    if (bus.estado == EstadoLlegada.EN_CAMINO) "A ${bus.paraderosFaltantes} paraderos de ti" else bus.textoLlegada
+            }
+            RecorridoRow(Icons.Filled.DirectionsBus, dondeEsta.first, dondeEsta.second, false)
+            HorizontalDivider(Modifier.padding(vertical = 10.dp))
+            RecorridoRow(
+                Icons.Filled.Star, "${SentidoUi.accionEnParadero(bus.sentido)} en ${bus.paraderoFavorito}",
+                bus.textoLlegada, true
+            )
         }
     }
 }

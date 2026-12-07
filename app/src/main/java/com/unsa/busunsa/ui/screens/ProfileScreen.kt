@@ -16,12 +16,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.unsa.busunsa.data.MockData
+import com.unsa.busunsa.data.repo.Sentido
 import com.unsa.busunsa.ui.AppViewModel
 import com.unsa.busunsa.ui.components.*
 import com.unsa.busunsa.ui.theme.*
@@ -35,7 +39,7 @@ fun ProfileScreen(
     onLogout: () -> Unit
 ) {
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
-    val route = MockData.route(vm.favoriteRouteId)
+    val route = vm.ruta(vm.favoriteRouteId, Sentido.HACIA_UNSA) ?: vm.rutas.first()
     val initials = vm.userName.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().toString() }
 
     Column(Modifier.fillMaxSize()) {
@@ -49,14 +53,20 @@ fun ProfileScreen(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primary).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.size(46.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                    Text(initials, fontWeight = FontWeight.Bold, color = BlueUnsa)
+                val sobrePrimario = MaterialTheme.colorScheme.onPrimary
+                Box(
+                    Modifier.size(46.dp).clip(CircleShape).background(sobrePrimario).clearAndSetSemantics { },
+                    contentAlignment = Alignment.Center
+                ) {
+                    // Decorativo (el nombre está al lado): tamaño fijo para que quepa en el círculo.
+                    val tam = with(LocalDensity.current) { 18.dp.toSp() }
+                    Text(initials, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, fontSize = tam, lineHeight = tam)
                 }
                 Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(vm.userName, color = Color.White, fontWeight = FontWeight.Bold)
-                    Text(vm.userEmail.ifBlank { "correo@unsa.edu.pe" }, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
-                    Text(vm.userCareer, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                Column(Modifier.weight(1f)) {
+                    Text(vm.userName, color = sobrePrimario, fontWeight = FontWeight.Bold)
+                    Text(vm.userEmail.ifBlank { "correo@unsa.edu.pe" }, color = sobrePrimario, fontSize = 12.sp)
+                    Text(vm.userCareer, color = sobrePrimario, fontSize = 12.sp)
                 }
             }
             // Mi ruta y paradero
@@ -64,15 +74,20 @@ fun ProfileScreen(
                 Text("MI RUTA Y PARADERO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BusBadge(route.id, route.color, size = 30.dp)
+                    BusBadge(route.rutaId, Color(route.colorArgb), size = 30.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text(route.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("Ruta ${route.rutaId} · ${route.nombre}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     IconButton(onClick = onEditRoute) { Icon(Icons.Filled.Edit, "Editar ruta", Modifier.size(18.dp)) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.StarBorder, null, Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(vm.favoriteStop, fontSize = 13.sp)
+                    Text("Subes en ${vm.favoriteStopHacia}", fontSize = 13.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.StarBorder, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Bajas en ${vm.favoriteStopDesde}", fontSize = 13.sp)
                 }
             }
             SwitchRow("Abrir directo en mi paradero", "Verás tu bus al abrir la app", vm.openAtStop) { vm.openAtStop = it }
@@ -88,7 +103,7 @@ fun ProfileScreen(
 
             OutlineButton(
                 "Cerrar sesión", onClick = { confirmLogout = true },
-                icon = Icons.AutoMirrored.Filled.Logout, color = RedFg
+                icon = Icons.AutoMirrored.Filled.Logout, color = ColoresEstado.rojo
             )
         }
     }
@@ -124,15 +139,23 @@ fun ProfileScreen(
     }
 }
 
+/**
+ * Fila con switch: se puede tocar en CUALQUIER parte (objetivo grande, WCAG 2.5.8) y TalkBack la lee
+ * como un solo elemento: "Alto contraste, Bordes y mapa más definidos, interruptor, activado".
+ */
 @Composable
 fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    AppCard(contentPadding = 12.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    AppCard(
+        modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        contentPadding = 12.dp
+    ) {
+        Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Switch(checked = checked, onCheckedChange = onChange)
+            Spacer(Modifier.width(8.dp))
+            Switch(checked = checked, onCheckedChange = null) // null: el toque lo maneja toda la fila
         }
     }
 }
@@ -140,7 +163,7 @@ fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boo
 @Composable
 private fun ClickRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     AppCard(onClick = onClick, contentPadding = 12.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
