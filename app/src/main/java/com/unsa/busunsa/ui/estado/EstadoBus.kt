@@ -115,7 +115,7 @@ fun calcularEstadoBus(
 
     // Bus del dominio. Como el dominio solo marca un paradero como "pasado" si el bus estuvo a ≤ 40 m,
     // primero le "contamos" los paraderos que ya quedaron atrás según el trazado (lecturas sintéticas
-    // muy antiguas que la ventana de velocidad descarta sola) y luego le damos las lecturas reales.
+    // muy antiguas que que se borran de la ventana de velocidad con reiniciarVentanaVelocidad()) y luego le damos las lecturas reales.
     val sentidoDominio = SentidoUi.aDominio(lectura.sentido)
     val bus = Bus(base.codigo, ruta.ruta, lectura.capacidad)
     bus.iniciarRecorrido(sentidoDominio)
@@ -127,6 +127,7 @@ fun calcularEstadoBus(
                 val p = ruta.paraderos[i]
                 bus.recibirPosicion(Posicion(p.lat, p.lng, antiguo + i, 0f))
             }
+        bus.reiniciarVentanaVelocidad()
     }
     validas.forEach { bus.recibirPosicion(it) }
 

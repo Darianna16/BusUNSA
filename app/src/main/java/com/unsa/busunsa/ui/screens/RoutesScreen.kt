@@ -34,7 +34,7 @@ fun RoutesScreen(vm: AppViewModel, onRouteClick: (Int) -> Unit, onShowMap: () ->
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            InfoBanner("Servicio de lunes a sábado", "Salidas a las 6:00 (hacia la UNSA) y desde las 13:00 (regreso)", Icons.Filled.Schedule)
+            InfoBanner("Servicio de lunes a viernes", "Salidas a las 6:00 (hacia la UNSA) y desde las 13:00 (regreso)", Icons.Filled.Schedule)
             porRuta.forEach { (rutaId, sentidos) ->
                 val enServicio = estado.buses.count { it.rutaId == rutaId }
                 RouteCard(sentidos, enServicio, onRouteClick, onShowMap)

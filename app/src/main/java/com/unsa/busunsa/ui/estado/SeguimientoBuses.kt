@@ -36,7 +36,7 @@ class SeguimientoBuses {
             // RF07: se descartan las lecturas con accuracy > 50 m (función del dominio).
             if (!esNueva || !FiltroUbicacion.esValida(p)) continue
             h.validas.addLast(p)
-            while (h.validas.size > 1 && p.timestampMs - h.validas.first().timestampMs > Bus.VENTANA_MS) {
+            while (h.validas.size > Bus.VENTANA_LECTURAS) {
                 h.validas.removeFirst()
             }
             val ruta = rutas.firstOrNull { it.rutaId == l.rutaId && it.sentido == l.sentido } ?: continue

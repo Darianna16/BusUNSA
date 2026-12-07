@@ -82,4 +82,17 @@ class DominioTest {
         assertEquals(0, Aforo.porcentaje(10, 0))
         assertEquals(100, Aforo.porcentaje(60, 50))
     }
+    @Test fun aforo_con_capacidad_45_en_los_limites() {
+        assertEquals(48, Aforo.porcentaje(22, 45)); assertEquals(Occupancy.SEATS, Aforo.nivel(48))
+        assertEquals(51, Aforo.porcentaje(23, 45)); assertEquals(Occupancy.ALMOST, Aforo.nivel(51))
+        assertEquals(88, Aforo.porcentaje(40, 45)); assertEquals(Occupancy.ALMOST, Aforo.nivel(88))
+        assertEquals(91, Aforo.porcentaje(41, 45)); assertEquals(Occupancy.FULL, Aforo.nivel(91))
+    }
+
+    @Test fun bus_calcula_su_aforo_con_los_ingresos() {
+        val bus = Bus("Bus 08", rutaDePrueba(), capacidad = 45)
+        repeat(23) { bus.registrarIngreso() }
+        assertEquals(51, bus.porcentajeAforo())
+        assertEquals(Occupancy.ALMOST, bus.nivelAforo())
+    }
 }
