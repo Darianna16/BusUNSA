@@ -1,5 +1,6 @@
 package com.unsa.busunsa.data.repo
 
+import android.util.Log
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
@@ -16,10 +17,13 @@ class FirebaseBusRepository(
 
     override fun observarBuses(): Flow<List<BusPosicion>> = callbackFlow {
         val ref = db.getReference("buses")
+        val vistos = HashMap<String, Long>()
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                val buses = snapshot.children.mapNotNull { it.aBusPosicion() }
-                    .filter { it.enServicio }
+                val recibido = System.currentTimeMillis()
+                val todos = snapshot.children.mapNotNull { it.aBusPosicion() }
+                registrarLatencia(todos, vistos, recibido)
+                val buses = todos.filter { it.enServicio }
                 trySend(buses)
             }
             override fun onCancelled(error: DatabaseError) {
@@ -46,5 +50,24 @@ class FirebaseBusRepository(
             enServicio = child("enServicio").value as? Boolean ?: true,
             timestamp = num("timestamp")?.toLong() ?: return null
         )
+    }
+
+    /**
+     * Medición de latencia (RNF01 / CP11). Por cada lectura nueva escribe en Logcat:
+     * LATENCIA,busId,timestamp_envio_ms,recibido_ms,latencia_ms
+     * Filtrar Logcat por la etiqueta "BusUNSA_LAT" y analizar con simulador/analizar.py.
+     */
+    private fun registrarLatencia(
+        buses: List<BusPosicion>, vistos: HashMap<String, Long>, recibido: Long
+    ) {
+        for (b in buses) {
+            if (vistos[b.busId] == b.timestamp) continue
+            vistos[b.busId] = b.timestamp
+            Log.i(TAG_LATENCIA, "LATENCIA,${b.busId},${b.timestamp},$recibido,${recibido - b.timestamp}")
+        }
+    }
+
+    private companion object {
+        const val TAG_LATENCIA = "BusUNSA_LAT"
     }
 }
