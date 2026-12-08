@@ -8,6 +8,7 @@ Ejemplos (desde la raiz del repo):
     python simulador/simulador.py --ruta cono_norte --sentido hacia_unsa
     python simulador/simulador.py --ruta cono_sur --sentido desde_unsa --bus bus12 --acelerar 10
     python simulador/simulador.py --ruta cono_norte --sentido hacia_unsa --sin-firebase   # solo imprime
+    python simulador/simulador.py --ruta cono_norte --sentido hacia_unsa --sin-firebase --reloj-simulado  # CSV en segundos
 
 Detener con Ctrl+C: el bus se marca como fuera de servicio antes de salir.
 """
@@ -137,6 +138,9 @@ def main():
     ap.add_argument("--cred", default=str(RAIZ / "simulador" / "serviceAccount.json"))
     ap.add_argument("--url", default=URL_POR_DEFECTO)
     ap.add_argument("--sin-firebase", action="store_true", help="no escribe en Firebase, solo imprime")
+    ap.add_argument("--reloj-simulado", action="store_true",
+                    help="sin esperar: las horas del CSV avanzan con el tiempo simulado (requiere --sin-firebase). "
+                         "Una ruta completa termina en segundos y sirve para medir el error del ETA")
     args = ap.parse_args()
 
     if args.semilla is not None:
@@ -159,7 +163,7 @@ def main():
     # registro CSV: sirve para comparar el ETA predicho con la llegada real (Tabla III)
     carpeta_logs = RAIZ / "simulador" / "logs"
     carpeta_logs.mkdir(exist_ok=True)
-    log_path = carpeta_logs / f"{bus_id}_{args.ruta}_{args.sentido}_{datetime.now():%Y%m%d_%H%M%S}.csv"
+    log_path = carpeta_logs / f"{bus_id}_{args.ruta}_{args.sentido}_{datetime.now():%Y%m%d_%H%M%S_%f}.csv"
     log = open(log_path, "w", newline="", encoding="utf-8")
     escritor = csv.writer(log)
     escritor.writerow(["timestamp_ms", "evento", "metros", "lat", "lng", "accuracy", "velocidad", "ingresos", "paradero"])
@@ -167,6 +171,15 @@ def main():
     print(f"{bus_id} | {args.ruta} {args.sentido} | {recorrido.largo / 1000:.2f} km | "
           f"{len(paraderos)} paraderos | x{args.acelerar} | {'SIN Firebase' if ref is None else args.url}")
     print(f"Registro: {log_path.relative_to(RAIZ)}\n")
+
+    if args.reloj_simulado and not args.sin_firebase:
+        sys.exit("--reloj-simulado solo se puede usar con --sin-firebase")
+    if args.reloj_simulado and args.acelerar != 1.0:
+        sys.exit("--reloj-simulado ya no espera; no lo combines con --acelerar")
+    reloj = {"t": time.time()}      # segundos; con --reloj-simulado avanza con dt simulado
+
+    def ahora_ms():
+        return int((reloj["t"] if args.reloj_simulado else time.time()) * 1000)
 
     metros = 0.0
     velocidad = random.uniform(args.vel_min, args.vel_max)
@@ -184,7 +197,7 @@ def main():
             "ingresos": ingresos,
             "capacidad": args.capacidad,
             "enServicio": en_servicio,
-            "timestamp": int(time.time() * 1000),
+            "timestamp": ahora_ms(),
         }
         if ref is not None:
             ref.set(datos)
@@ -201,13 +214,14 @@ def main():
         ingresos = min(args.capacidad, ingresos + suben)
         espera_s = random.uniform(20, 45)
         lat, lng = par["punto"]
-        escritor.writerow([int(time.time() * 1000), "llegada", round(par["metros"]), lat, lng, "", 0, ingresos, par["nombre"]])
+        escritor.writerow([ahora_ms(), "llegada", round(par["metros"]), lat, lng, "", 0, ingresos, par["nombre"]])
         log.flush()
         print(f"  >> {par['orden']:>2}. {par['nombre']}  (+{suben}, {ingresos}/{args.capacidad})")
 
     try:
         while True:
             dt = args.intervalo * args.acelerar        # segundos simulados de este paso
+            reloj["t"] += dt
 
             if espera_s > 0:
                 espera_s -= dt
@@ -235,13 +249,15 @@ def main():
             datos = publicar(lat_r, lng_r, accuracy, vel_envio, True)
             escritor.writerow([datos["timestamp"], "posicion", round(metros), datos["lat"], datos["lng"],
                                datos["accuracy"], datos["velocidad"], ingresos, ""])
-            print(f"{datetime.now():%H:%M:%S}  {metros / 1000:6.2f}/{recorrido.largo / 1000:.2f} km  "
-                  f"{vel_envio:4.1f} km/h  acc {accuracy:5.1f} m{'  (mala)' if accuracy > 50 else ''}")
+            if not args.reloj_simulado:
+                print(f"{datetime.now():%H:%M:%S}  {metros / 1000:6.2f}/{recorrido.largo / 1000:.2f} km  "
+                      f"{vel_envio:4.1f} km/h  acc {accuracy:5.1f} m{'  (mala)' if accuracy > 50 else ''}")
 
             if metros >= recorrido.largo and siguiente >= len(paraderos) and espera_s <= 0:
                 print("\nFin del recorrido.")
                 break
-            time.sleep(args.intervalo)
+            if not args.reloj_simulado:
+                time.sleep(args.intervalo)
     except KeyboardInterrupt:
         print("\nDetenido por el usuario.")
     finally:
