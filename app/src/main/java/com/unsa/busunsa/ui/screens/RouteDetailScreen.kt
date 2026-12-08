@@ -120,7 +120,7 @@ private fun ParaderoRow(stop: ParaderoGeo, color: Color, esFavorito: Boolean, on
         IconToggleButton(checked = esFavorito, onCheckedChange = { if (it) onFavorito() }) {
             Icon(
                 if (esFavorito) Icons.Filled.Star else Icons.Filled.StarBorder,
-                if (esFavorito) "Tu paradero favorito" else "Elegir como paradero favorito",
+                if (esFavorito) "${stop.nombre}, paradero favorito" else "Elegir ${stop.nombre} como paradero favorito",
                 tint = MaterialTheme.colorScheme.primary
             )
         }

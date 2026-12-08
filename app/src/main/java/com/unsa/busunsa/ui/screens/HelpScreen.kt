@@ -73,10 +73,11 @@ fun HelpScreen(vm: AppViewModel, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        onClick = { if (step > 0) step-- }, enabled = step > 0,
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) { Text("Anterior") }
+                    // En la primera página no hay "Anterior": se oculta en vez de mostrarlo desactivado
+                    // (el gris desactivado no llegaba a 4.5:1). El Spacer mantiene "Siguiente" a la derecha.
+                    if (step > 0) {
+                        TextButton(onClick = { step-- }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Anterior") }
+                    } else Spacer(Modifier.width(1.dp))
                     Button(
                         onClick = { if (step < steps.lastIndex) step++ else onBack() },
                         shape = RoundedCornerShape(10.dp), modifier = Modifier.heightIn(min = 48.dp)

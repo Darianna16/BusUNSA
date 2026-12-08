@@ -24,10 +24,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import com.unsa.busunsa.ui.estado.ParaderoPorRecorrer
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,25 +64,29 @@ private fun MapListToggle(listSelected: Boolean, onMap: () -> Unit, onList: () -
             .border(1.dp, MaterialTheme.colorScheme.outline, shape).padding(3.dp)
             .selectableGroup()
     ) {
-        ToggleItem("Mapa", Icons.Filled.Map, !listSelected, onMap)
-        ToggleItem("Lista", Icons.AutoMirrored.Filled.List, listSelected, onList)
+        ToggleItem("Mapa", "Ver mapa", Icons.Filled.Map, !listSelected, onMap)
+        ToggleItem("Lista", "Ver lista", Icons.AutoMirrored.Filled.List, listSelected, onList)
     }
 }
 
 @Composable
-private fun ToggleItem(text: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
+/** [descripcion] es lo que lee TalkBack ("Ver mapa"), distinto de la pestaña "Mapa" de la barra inferior. */
+private fun ToggleItem(text: String, descripcion: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(9.dp)
     Row(
         Modifier.widthIn(min = 100.dp).heightIn(min = 48.dp).clip(shape)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .then(if (selected) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick) // TalkBack: "Seleccionado"
+            .semantics { contentDescription = descripcion }
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(6.dp))
-        Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+        // El texto visible no se lee aparte: la descripción "Ver mapa"/"Ver lista" ya lo incluye.
+        Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clearAndSetSemantics {})
     }
 }
 
@@ -163,7 +172,7 @@ private fun MapRoundButton(icon: ImageVector, desc: String, onClick: () -> Unit)
 private fun PanelInferior(vm: AppViewModel, estado: EstadoBusesUi, onBusClick: (String) -> Unit, modifier: Modifier) {
     val sentido = vm.sentidoActual(estado.buses)
     val paradero = vm.favoritos.paradero(sentido)
-    val proximo = estado.buses.firstOrNull { it.rutaId == vm.favoriteRouteId }
+    val proximo = busProximo(estado.buses, vm.favoriteRouteId)
     val otros = estado.buses.filter { it !== proximo }
     Surface(modifier, color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -195,7 +204,7 @@ private fun PanelInferior(vm: AppViewModel, estado: EstadoBusesUi, onBusClick: (
                     "No hay buses de la Ruta ${vm.favoriteRouteId} en servicio ahora.",
                     "Revisa los horarios en la pestaña Rutas.", Icons.Filled.Schedule
                 )
-                else -> BusArrivalCard(proximo, onBusClick, enVivo = true)
+                else -> BusArrivalCard(proximo, onBusClick, anunciar = true)
             }
             if (otros.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
@@ -275,9 +284,22 @@ private fun ListView(vm: AppViewModel, estado: EstadoBusesUi, onBusClick: (Strin
             if (!estado.cargando && estado.buses.isEmpty() && estado.error == null) {
                 Text("No hay buses en servicio en este momento.")
             }
-            estado.buses.forEach { BusArrivalCard(it, onBusClick, conParaderos = true) }
+            ListaLlegadas(estado.buses, busProximo(estado.buses, vm.favoriteRouteId)?.busId, onBusClick)
         }
     }
+}
+
+/** El bus que espera el estudiante: el primero de su ruta favorita. Lo usan el panel del Mapa y la Lista. */
+internal fun busProximo(buses: List<BusEstadoUi>, rutaFavoritaId: Int): BusEstadoUi? =
+    buses.firstOrNull { it.rutaId == rutaFavoritaId }
+
+/**
+ * Tarjetas de la vista Lista. Solo la del bus que espera el estudiante ([proximoId]) anuncia los cambios
+ * de ETA y aforo con TalkBack; las demás no, para no saturar al usuario (WCAG 4.1.3).
+ */
+@Composable
+internal fun ListaLlegadas(buses: List<BusEstadoUi>, proximoId: String?, onBusClick: (String) -> Unit) {
+    buses.forEach { BusArrivalCard(it, onBusClick, conParaderos = true, anunciar = it.busId == proximoId) }
 }
 
 /**
@@ -292,49 +314,80 @@ private fun BusArrivalCard(
     onBusClick: (String) -> Unit,
     conParaderos: Boolean = false,
     /** true solo en el bus que espera el estudiante: TalkBack anuncia los cambios de ETA y aforo. */
-    enVivo: Boolean = false
+    anunciar: Boolean = false
 ) {
-    // "Lleno" o "llega en 1 min" interrumpen (Assertive); lo demás espera su turno (Polite).
-    val modo = if (bus.esUrgente) LiveRegionMode.Assertive else LiveRegionMode.Polite
-    val vivo = if (enVivo) Modifier.semantics { liveRegion = modo } else Modifier
-    AppCard(
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        onClick = { onBusClick(bus.busId) }
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BusBadge(bus.rutaId, Color(bus.colorArgb))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "${bus.codigo.uppercase()} · RUTA ${bus.rutaId} · ${SentidoUi.etiqueta(bus.sentido).uppercase()}",
-                    fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                // El texto solo cambia cuando cambia el minuto o el estado: no se anuncia en cada lectura.
-                Text(bus.textoLlegada, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = vivo)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    OccupancyChip(bus.aforo, vivo)
-                    if (bus.estado == EstadoLlegada.EN_CAMINO) {
-                        Text(
-                            textoParaderos(bus.paraderosFaltantes), fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.align(Alignment.CenterVertically)
-                        )
+    Box(Modifier.fillMaxWidth()) {
+        AppCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
+            // Parte superior: clickable y agrupada, con UNA descripción completa (distinta del anuncio).
+            // clearAndSetSemantics borra la acción del clickable, por eso se vuelve a declarar aquí.
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable { onBusClick(bus.busId) }
+                    .clearAndSetSemantics {
+                        contentDescription = descripcionTarjeta(bus)
+                        role = Role.Button
+                        onClick(label = "ver detalle") { onBusClick(bus.busId); true }
+                    }
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BusBadge(bus.rutaId, Color(bus.colorArgb))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "${bus.codigo.uppercase()} · RUTA ${bus.rutaId} · ${SentidoUi.etiqueta(bus.sentido).uppercase()}",
+                        fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(bus.textoLlegada, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        OccupancyChip(bus.aforo)
+                        if (bus.estado == EstadoLlegada.EN_CAMINO) {
+                            Text(
+                                textoParaderos(bus.paraderosFaltantes), fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            )
+                        }
                     }
                 }
+                Icon(Icons.Filled.ChevronRight, null)
             }
-            Icon(Icons.Filled.ChevronRight, null)
+            // Parte inferior: fuera de la agrupación, TalkBack la recorre elemento por elemento (RF05).
+            if (conParaderos) {
+                Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
+                    ParaderosPorRecorrer(bus)
+                }
+            }
         }
-        if (conParaderos) {
-            Spacer(Modifier.height(12.dp))
-            ParaderosPorRecorrer(bus)
-        }
+        // Después de la tarjeta (queda encima): el anuncio vive fuera del bloque agrupado.
+        if (anunciar) AnuncioEta(bus, Modifier.align(Alignment.TopStart))
     }
 }
 
 private fun textoParaderos(n: Int) = if (n == 1) "a 1 paradero" else "a $n paraderos"
+
+/** Lo que TalkBack lee de la parte superior de la tarjeta: "Bus 08, ruta 1, hacia la UNSA, llega en 5 minutos, aforo: hay asientos, a 2 paraderos." */
+internal fun descripcionTarjeta(bus: BusEstadoUi): String {
+    val llegada = if (bus.estado == EstadoLlegada.EN_CAMINO && bus.minutos != null)
+        (if (bus.minutos == 1) "llega en 1 minuto" else "llega en ${bus.minutos} minutos")
+    else bus.textoLlegada.lowercase()
+    val partes = mutableListOf(
+        bus.codigo, "ruta ${bus.rutaId}", SentidoUi.etiqueta(bus.sentido).replaceFirstChar { it.lowercase() },
+        llegada, descripcionAforo(bus.aforo).replaceFirstChar { it.lowercase() }
+    )
+    if (bus.estado == EstadoLlegada.EN_CAMINO) partes += textoParaderos(bus.paraderosFaltantes)
+    return partes.joinToString(", ") + "."
+}
+
+internal fun descripcionParadero(p: ParaderoPorRecorrer): String = when {
+    p.esTuyo && p.esSiguiente -> "Siguiente y tu paradero: ${p.nombre}"
+    p.esTuyo -> "Tu paradero: ${p.nombre}"
+    p.esSiguiente -> "Siguiente paradero: ${p.nombre}"
+    else -> p.nombre
+}
 
 /** Lista vertical: siguiente paradero → … → tu paradero. */
 @Composable
@@ -343,12 +396,19 @@ private fun ParaderosPorRecorrer(bus: BusEstadoUi) {
         bus.porRecorrer.isNotEmpty() -> {
             Text(
                 "Paraderos hasta el tuyo (${bus.porRecorrer.size}):",
-                fontSize = 13.sp, fontWeight = FontWeight.SemiBold
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() }
             )
             Spacer(Modifier.height(4.dp))
             val color = Color(bus.colorArgb)
             bus.porRecorrer.forEachIndexed { i, p ->
-                Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                // Cada paradero es un elemento: "Siguiente paradero: Av. Aviación", "Tu paradero: Av. Venezuela".
+                // mergeDescendants deja el texto visible expuesto; la descripción da el orden de lectura natural.
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+                        .semantics(mergeDescendants = true) { contentDescription = descripcionParadero(p) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     // Línea vertical + punto, como un mini recorrido (decorativo).
                     Box(Modifier.width(24.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         // El primero solo dibuja la mitad de abajo; el último, la mitad de arriba.
