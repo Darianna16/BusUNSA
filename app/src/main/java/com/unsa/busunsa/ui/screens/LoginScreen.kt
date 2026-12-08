@@ -102,7 +102,7 @@ fun LoginScreen(vm: AppViewModel, onLoggedIn: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            PrimaryButton("Iniciar sesión", onClick = entrar)
+            PrimaryButton("Ingresar", onClick = entrar)
         }
 
         Row(

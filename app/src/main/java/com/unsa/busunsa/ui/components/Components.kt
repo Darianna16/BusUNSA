@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -78,7 +79,8 @@ fun descripcionAforo(occ: Occupancy): String = "Aforo: ${occ.label.lowercase()}"
  */
 @Composable
 fun OccupancyChip(occ: Occupancy, modifier: Modifier = Modifier) {
-    Box(modifier.semantics(mergeDescendants = true) { contentDescription = descripcionAforo(occ) }) {
+    // Solo se lee "Aforo: …" una vez: el texto del Pill no se suma a la descripción.
+    Box(modifier.clearAndSetSemantics { contentDescription = descripcionAforo(occ) }) {
         when (occ) {
             Occupancy.SEATS -> Pill(occ.label, Icons.Filled.Check, GreenBg, GreenFg)
             Occupancy.ALMOST -> Pill(occ.label, Icons.Filled.Warning, AmberBg, AmberFg)
@@ -214,6 +216,11 @@ fun AppBottomBar(selected: Int, alertBadge: Int, onSelect: (Int) -> Unit) {
             NavigationBarItem(
                 selected = selected == i,
                 onClick = { onSelect(i) },
+                // Material 3 limpia la semántica del ícono cuando hay label, así que el conteo del Badge no
+                // llega a TalkBack: lo ponemos en la propia pestaña ("Avisos, 2 sin leer, tab 3 of 4").
+                modifier = if (i == 2 && alertBadge > 0) Modifier.semantics {
+                    stateDescription = if (alertBadge == 1) "1 sin leer" else "$alertBadge sin leer"
+                } else Modifier,
                 // El ícono es decorativo: la etiqueta de texto ya dice "Mapa", "Rutas"...
                 icon = {
                     if (i == 2 && alertBadge > 0) {

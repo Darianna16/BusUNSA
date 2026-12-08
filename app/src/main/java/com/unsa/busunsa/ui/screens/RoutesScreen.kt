@@ -23,6 +23,8 @@ import com.unsa.busunsa.ui.AppViewModel
 import com.unsa.busunsa.ui.components.*
 import com.unsa.busunsa.ui.rutas.RutaGeo
 import com.unsa.busunsa.ui.rutas.lineaPunteada
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun RoutesScreen(vm: AppViewModel, onRouteClick: (Int) -> Unit, onShowMap: () -> Unit) {
@@ -71,7 +73,12 @@ private fun RouteCard(sentidos: List<RutaGeo>, enServicio: Int, onClick: (Int) -
             Icon(Icons.Filled.ChevronRight, null)
         }
         HorizontalDivider()
-        TextButton(onClick = onShowMap, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        TextButton(
+            onClick = onShowMap,
+            // El texto visible se repite en cada tarjeta; TalkBack dice cuál ruta abre.
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .semantics { contentDescription = "Ver Ruta ${route.rutaId} ${route.nombre} en el mapa" }
+        ) {
             Icon(Icons.Filled.Map, null, Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text("Ver en el mapa", fontWeight = FontWeight.SemiBold)
