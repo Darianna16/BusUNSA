@@ -45,7 +45,7 @@ Ruta en la base de datos: `/buses/{busId}`. El simulador **sobrescribe** el nodo
 | `lat` | double | grados decimales (WGS84) | Sí | Latitud. En Arequipa ≈ −16.3 a −16.5. |
 | `lng` | double | grados decimales (WGS84) | Sí | Longitud. En Arequipa ≈ −71.5 a −71.6. |
 | `accuracy` | double | **metros** | Sí | Precisión de la lectura GPS. La app **descarta** lecturas con `accuracy > 50` (RF07). |
-| `velocidad` | double | **km/h** | Sí | Velocidad instantánea. La app calcula el promedio de las últimas 5 lecturas para el ETA. |
+| `velocidad` | double | **km/h** | Sí | Velocidad instantánea (informativa). Para el ETA la app no usa este campo: calcula la velocidad promedio con la distancia recorrida entre las lecturas válidas de los **últimos 3 minutos**. |
 | `sentido` | string | `"hacia_unsa"` o `"desde_unsa"` | Sí | `hacia_unsa` = salida de la mañana (06:00), de la zona de origen a la UNSA. `desde_unsa` = regreso (13:00, 18:00, 21:00), de la UNSA a la zona de origen. **Cada sentido tiene su propia lista de paraderos** (ver sección 3). |
 | `ingresos` | int | conteo ≥ 0 | Sí | Personas que registraron su entrada en este recorrido. **Solo el número**, sin identidad (RNF05). |
 | `capacidad` | int | asientos > 0 | Sí | Capacidad del bus. |
@@ -55,8 +55,8 @@ Ruta en la base de datos: `/buses/{busId}`. El simulador **sobrescribe** el nodo
 ### Reglas derivadas (las aplica la app, no se guardan)
 
 - **Aforo** (RF04): `pct = ingresos / capacidad`
-  - `pct < 0.60` → `Hay asientos`
-  - `0.60 ≤ pct < 0.90` → `Casi lleno`
+  - `pct < 0.50` → `Hay asientos`
+  - `0.50 ≤ pct < 0.90` → `Casi lleno`
   - `pct ≥ 0.90` → `Lleno`
 - **Lectura obsoleta:** si `ahora − timestamp > 60 000 ms`, la app muestra "Sin señal del bus".
 - **Sentido y paradero del estudiante:** en `hacia_unsa` el paradero favorito está *antes* de la UNSA, y en `desde_unsa` está *después*. El ETA usa la lista del archivo que corresponde a `rutaId` + `sentido` y suma los tramos desde el bus hasta ese paradero siguiendo `siguiente`. Si el bus ya pasó el paradero en su sentido actual, la app muestra "Ya pasó".
