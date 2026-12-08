@@ -25,7 +25,8 @@ from simulador import cargar_ruta, haversine_m  # noqa: E402
 
 # Mismas constantes que domain/Bus.kt y FiltroUbicacion
 RADIO_PARADERO_M = 40.0
-VENTANA_LECTURAS = 5
+VENTANA_MS = 180_000         # velocidad promedio de los últimos 3 minutos
+VENTANA_LECTURAS = 40
 VELOCIDAD_MINIMA_MPS = 1.0
 VELOCIDAD_RESPALDO_MPS = 5.0
 PRECISION_MAXIMA_M = 50.0
@@ -102,7 +103,7 @@ def analizar(ruta_csv):
         if pos["acc"] > PRECISION_MAXIMA_M:
             continue                                  # RF07: la app la descarta
         ventana.append(pos)
-        ventana = ventana[-VENTANA_LECTURAS:]
+        ventana = [v for v in ventana if pos["t"] - v["t"] <= VENTANA_MS][-VENTANA_LECTURAS:]
         for k, par in enumerate(paraderos):
             t_llegada = llegadas.get(par["nombre"])
             if t_llegada is None or t_llegada <= pos["t"]:

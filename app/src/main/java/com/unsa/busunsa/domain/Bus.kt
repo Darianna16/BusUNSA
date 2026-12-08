@@ -10,7 +10,10 @@ class Bus(
 ) {
     companion object {
         const val RADIO_PARADERO_M = 40.0
-        const val VENTANA_LECTURAS = 5
+        /** Ventana de la velocidad promedio: lecturas válidas de los últimos 3 minutos. */
+        const val VENTANA_MS = 180_000L
+        /** Tope de lecturas guardadas (3 min a una lectura cada 5 s, con margen). */
+        const val VENTANA_LECTURAS = 40
         const val VELOCIDAD_MINIMA_MPS = 1.0
         const val VELOCIDAD_RESPALDO_MPS = 5.0
     }
@@ -43,6 +46,9 @@ class Bus(
         if (!FiltroUbicacion.esValida(p)) return false
         ultimaPosicion = p
         ventana.addLast(p)
+        while (ventana.size > 1 && p.timestampMs - ventana.first().timestampMs > VENTANA_MS) {
+            ventana.removeFirst()
+        }
         while (ventana.size > VENTANA_LECTURAS) {
             ventana.removeFirst()
         }
@@ -69,7 +75,7 @@ class Bus(
         return if (segundos > 0) metros / segundos else null
     }
 
-    /** distancia restante entre velocidad promedio de las últimas 5 lecturas válidas */
+    /** distancia restante entre velocidad promedio de los últimos 3 minutos */
     fun calcularETA(destino: Paradero): EtaResultado {
         val pos = ultimaPosicion ?: return EtaResultado(null, 0, 0.0)
         if (destino.distanciaHasta(pos) <= RADIO_PARADERO_M) return EtaResultado(0, 0, 0.0)
