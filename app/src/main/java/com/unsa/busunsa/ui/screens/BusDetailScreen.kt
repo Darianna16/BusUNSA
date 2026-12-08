@@ -36,27 +36,28 @@ fun BusDetailScreen(busId: String, vm: AppViewModel, onBack: () -> Unit, onBackT
     Column(Modifier.fillMaxSize()) {
         if (bus == null) {
             ScreenTopBar("Detalle del bus", onBack = onBack)
-            Column(Modifier.weight(1f).padding(16.dp)) {
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 InfoBanner(
                     if (estado.cargando) "Buscando el bus…" else "Este bus ya no está en servicio.",
                     null, Icons.Filled.Info
                 )
+                PrimaryButton("Volver al mapa", onBackToMap, icon = Icons.Filled.Map)
             }
         } else {
             ScreenTopBar(
                 "Ruta ${bus.rutaId} · ${bus.rutaNombre}",
                 "${bus.codigo} · ${SentidoUi.etiqueta(bus.sentido)}", onBack
             )
-            DetalleBus(bus, Modifier.weight(1f))
-        }
-        Box(Modifier.padding(16.dp)) {
-            PrimaryButton("Volver al mapa", onBackToMap, icon = Icons.Filled.Map)
+            DetalleBus(bus, onBackToMap, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun DetalleBus(bus: BusEstadoUi, modifier: Modifier) {
+private fun DetalleBus(bus: BusEstadoUi, onBackToMap: () -> Unit, modifier: Modifier) {
     val modo = if (bus.esUrgente) LiveRegionMode.Assertive else LiveRegionMode.Polite
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -118,6 +119,9 @@ private fun DetalleBus(bus: BusEstadoUi, modifier: Modifier) {
                 bus.textoLlegada, true
             )
         }
+        // WCAG 1.4.10 / 1.3.4: el botón va al FINAL del contenido con scroll, no fijo abajo. En horizontal
+        // o con letra al 200 % un botón fijo + la barra inferior dejaban casi sin espacio para la información.
+        PrimaryButton("Volver al mapa", onBackToMap, icon = Icons.Filled.Map)
     }
 }
 

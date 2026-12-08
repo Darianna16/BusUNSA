@@ -55,8 +55,8 @@ fun AlertDetailScreen(alertId: Int, onBack: () -> Unit, onShowMap: () -> Unit) {
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
-        }
-        Box(Modifier.padding(16.dp)) {
+            // Dentro del scroll (no fijo abajo): en horizontal o con letra grande deja espacio al aviso.
+            Spacer(Modifier.height(16.dp))
             PrimaryButton("Ver bus en el mapa", onShowMap, icon = Icons.Filled.Map)
         }
     }
