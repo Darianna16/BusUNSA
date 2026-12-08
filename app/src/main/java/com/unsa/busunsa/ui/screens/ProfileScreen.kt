@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.unsa.busunsa.data.repo.Sentido
 import com.unsa.busunsa.ui.AppViewModel
 import com.unsa.busunsa.ui.components.*
@@ -109,32 +108,28 @@ fun ProfileScreen(
     }
 
     if (confirmLogout) {
-        Dialog(onDismissRequest = { confirmLogout = false }) {
-            Column(
-                Modifier.clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surface).padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(RedBg), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, null, tint = RedFg)
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("¿Cerrar sesión?", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Tendrás que ingresar tu correo institucional nuevamente.",
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = { confirmLogout = false; onLogout() },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RedFg, contentColor = Color.White)
-                ) { Text("Sí, cerrar sesión", fontWeight = FontWeight.SemiBold) }
-                Spacer(Modifier.height(8.dp))
-                OutlineButton("Cancelar", onClick = { confirmLogout = false })
+        // AppDialog: aplica el tamaño de texto de la app (el Dialog normal no lo recibe) y tiene scroll.
+        AppDialog(onDismissRequest = { confirmLogout = false }) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(RedBg), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Filled.Logout, null, tint = RedFg)
             }
+            Spacer(Modifier.height(12.dp))
+            Text("¿Cerrar sesión?", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Tendrás que ingresar tu correo institucional nuevamente.",
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = { confirmLogout = false; onLogout() },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = RedFg, contentColor = Color.White)
+            ) { Text("Sí, cerrar sesión", fontWeight = FontWeight.SemiBold) }
+            Spacer(Modifier.height(8.dp))
+            OutlineButton("Cancelar", onClick = { confirmLogout = false })
         }
     }
 }
