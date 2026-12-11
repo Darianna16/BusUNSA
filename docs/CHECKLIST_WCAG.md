@@ -21,7 +21,7 @@ Leyenda: ✅ verificado · 🟡 implementado, falta confirmar con la herramienta
 - **Texto grande:** Perfil → Accesibilidad → "Máximo (200 %)"; probar también con la letra grande del sistema.
 
 ## Tabla de contraste (después de las correcciones)
-Fórmula WCAG 2.1 (luminancia relativa). Mínimo 4,5:1 para texto y 3:1 para bordes, íconos y líneas.
+Fórmula WCAG 2.2 (luminancia relativa). Mínimo 4,5:1 para texto y 3:1 para bordes, íconos y líneas.
 
 | Modo | Elemento | Colores | Ratio | Mínimo | Resultado |
 
