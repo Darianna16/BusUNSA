@@ -69,9 +69,9 @@ Las rutas **no** van en Firebase: son fijas y viven en archivos del repositorio.
 | Archivo | Recorrido | Salidas |
 |---|---|---|
 | `cono_norte_hacia_unsa.geojson` | Hospital Docente UNSA → … → Área de Ingenierías (14 paraderos) | 06:00 |
-| `cono_norte_desde_unsa.geojson` | 3 puntos del campus → … → Puente peatonal de Ciudad de Dios (15 paraderos) | 13:00, 18:00, 21:00 |
+| `cono_norte_desde_unsa.geojson` | 3 puntos del campus → … → Puente peatonal de Ciudad de Dios (13 paraderos) | 13:00, 18:00, 21:00 |
 | `cono_sur_hacia_unsa.geojson` | Cruce del Penal de Socabaya → … → Área de Ingenierías (13 paraderos) | 06:00 |
-| `cono_sur_desde_unsa.geojson` | 3 puntos del campus → … → Cruce del Penal de Socabaya (20 paraderos) | 18:00, 21:00 (**sin salida de 13:00**) |
+| `cono_sur_desde_unsa.geojson` | 3 puntos del campus → … → Cruce del Penal de Socabaya (18 paraderos) | 18:00, 21:00 (**sin salida de 13:00**) |
 
 Ubicación: `rutas/` en la raíz del repo (para el simulador en Python) y una copia en `app/src/main/assets/rutas/` (para la app).
 
