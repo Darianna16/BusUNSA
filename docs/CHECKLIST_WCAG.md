@@ -1,4 +1,4 @@
-# Checklist WCAG 2.1 · BusUNSA (Android)
+# Checklist WCAG 2.2 · BusUNSA (Android)
 
 Nivel objetivo: **AA**. Cada criterio indica cómo lo cumple la app y **con qué se verificó**.
 Leyenda: ✅ verificado · 🟡 implementado, falta confirmar con la herramienta indicada.
@@ -23,43 +23,80 @@ Leyenda: ✅ verificado · 🟡 implementado, falta confirmar con la herramienta
 ## Tabla de contraste (después de las correcciones)
 Fórmula WCAG 2.1 (luminancia relativa). Mínimo 4,5:1 para texto y 3:1 para bordes, íconos y líneas.
 
-| Modo | Elemento | Colores | Ratio | Mínimo | Resultado |
-|---|---|---|---|---|---|
-| Claro | Texto principal (Ink) sobre superficie | `#1B1B1F` / `#FFFFFF` | 17.17:1 | 4.5:1 | Cumple |
-| Claro | Texto principal (Ink) sobre fondo AppBg | `#1B1B1F` / `#F4F5FA` | 15.77:1 | 4.5:1 | Cumple |
-| Claro | onSurfaceVariant sobre superficie | `#545664` / `#FFFFFF` | 7.26:1 | 4.5:1 | Cumple |
-| Claro | onSurfaceVariant sobre fondo AppBg | `#545664` / `#F4F5FA` | 6.67:1 | 4.5:1 | Cumple |
-| Claro | Primary (BlueUnsa) sobre superficie | `#0F0F9E` / `#FFFFFF` | 13.27:1 | 4.5:1 | Cumple |
-| Claro | Primary sobre primaryContainer (Lavender) | `#0F0F9E` / `#E6E6F5` | 10.74:1 | 4.5:1 | Cumple |
-| Claro | Blanco sobre Primary (botones) | `#FFFFFF` / `#0F0F9E` | 13.27:1 | 4.5:1 | Cumple |
-| Claro | Blanco sobre Maroon (ruta 1, cabeceras) | `#FFFFFF` / `#7A0C0F` | 11.13:1 | 4.5:1 | Cumple |
-| Claro | Blanco 85 % sobre Maroon (lema) | `#EBDBDB` / `#7A0C0F` | 8.31:1 | 4.5:1 | Cumple |
-| Claro | Blanco sobre OrangeRoute (número ruta 2) | `#FFFFFF` / `#C2570C` | 4.50:1 | 4.5:1 | Cumple |
-| Claro | OrangeRoute sobre blanco (borde chip / línea) | `#C2570C` / `#FFFFFF` | 4.50:1 | 3.0:1 | Cumple |
-| Claro | Maroon sobre blanco (línea ruta 1) | `#7A0C0F` / `#FFFFFF` | 11.13:1 | 3.0:1 | Cumple |
-| Claro | GreenFg sobre GreenBg (Hay asientos) | `#1B6B3A` / `#E6F4EA` | 5.76:1 | 4.5:1 | Cumple |
-| Claro | AmberFg sobre AmberBg (Casi lleno) | `#8A5A00` / `#FFF3CD` | 5.35:1 | 4.5:1 | Cumple |
-| Claro | RedFg sobre RedBg (Lleno / error) | `#B3261E` / `#FDECEC` | 5.72:1 | 4.5:1 | Cumple |
-| Claro | GreenFg sobre superficie (EN VIVO) | `#1B6B3A` / `#FFFFFF` | 6.54:1 | 4.5:1 | Cumple |
-| Claro | AmberFg sobre superficie (DEMO) | `#8A5A00` / `#FFFFFF` | 5.93:1 | 4.5:1 | Cumple |
-| Claro | RedFg sobre superficie (Cerrar sesión) | `#B3261E` / `#FFFFFF` | 6.54:1 | 4.5:1 | Cumple |
-| Claro | Blanco sobre RedFg (botón del diálogo) | `#FFFFFF` / `#B3261E` | 6.54:1 | 4.5:1 | Cumple |
-| Claro | Outline (switch, campo de texto) sobre superficie | `#767887` / `#FFFFFF` | 4.37:1 | 3.0:1 | Cumple |
-| Oscuro | Texto principal sobre superficie | `#EDEDF2` / `#1C1C21` | 14.54:1 | 4.5:1 | Cumple |
-| Oscuro | Texto principal sobre fondo | `#EDEDF2` / `#121214` | 16.03:1 | 4.5:1 | Cumple |
-| Oscuro | onSurfaceVariant sobre superficie | `#B8B9C4` / `#1C1C21` | 8.71:1 | 4.5:1 | Cumple |
-| Oscuro | Primary sobre superficie | `#A5A8FF` / `#1C1C21` | 7.79:1 | 4.5:1 | Cumple |
-| Oscuro | onPrimary sobre Primary (botones) | `#0B0B6B` / `#A5A8FF` | 7.57:1 | 4.5:1 | Cumple |
-| Oscuro | Primary sobre primaryContainer | `#A5A8FF` / `#2A2A5A` | 6.11:1 | 4.5:1 | Cumple |
-| Oscuro | onPrimaryContainer sobre primaryContainer | `#E3E3FF` / `#2A2A5A` | 10.59:1 | 4.5:1 | Cumple |
-| Oscuro | Texto de tarjetas azules (Perfil, Ayuda) sobre Primary | `#0B0B6B` / `#A5A8FF` | 7.57:1 | 4.5:1 | Cumple |
-| Oscuro | Verde de estado (EN VIVO) sobre superficie | `#7FD69A` / `#1C1C21` | 9.69:1 | 4.5:1 | Cumple |
-| Oscuro | Ámbar de estado (DEMO) sobre superficie | `#F2C14E` / `#1C1C21` | 10.11:1 | 4.5:1 | Cumple |
-| Oscuro | Rojo (Cerrar sesión) sobre superficie | `#FFB4AB` / `#1C1C21` | 10.00:1 | 4.5:1 | Cumple |
-| Oscuro | Outline (switch, campo de texto) sobre superficie | `#8E909C` / `#1C1C21` | 5.35:1 | 3.0:1 | Cumple |
-| Alto contraste claro | Texto secundario = Ink sobre superficie | `#1B1B1F` / `#FFFFFF` | 17.17:1 | 4.5:1 | Cumple |
-| Alto contraste claro | Outline negro sobre superficie | `#000000` / `#FFFFFF` | 21.00:1 | 3.0:1 | Cumple |
-| Alto contraste oscuro | Texto secundario = #EDEDF2 sobre superficie | `#EDEDF2` / `#1C1C21` | 14.54:1 | 4.5:1 | Cumple |
+| Modo | Elemento | Colores | Ratio | Mínimo | Resultado |
+
+|---|---|---|---|---|---|
+
+| Claro | Texto principal (Ink) sobre superficie | `#1B1B1F` / `#FFFFFF` | 17.17:1 | 4.5:1 | Cumple |
+
+| Claro | Texto principal (Ink) sobre fondo AppBg | `#1B1B1F` / `#F4F5FA` | 15.77:1 | 4.5:1 | Cumple |
+
+| Claro | onSurfaceVariant sobre superficie | `#545664` / `#FFFFFF` | 7.26:1 | 4.5:1 | Cumple |
+
+| Claro | onSurfaceVariant sobre fondo AppBg | `#545664` / `#F4F5FA` | 6.67:1 | 4.5:1 | Cumple |
+
+| Claro | Primary (BlueUnsa) sobre superficie | `#0F0F9E` / `#FFFFFF` | 13.27:1 | 4.5:1 | Cumple |
+
+| Claro | Primary sobre primaryContainer (Lavender) | `#0F0F9E` / `#E6E6F5` | 10.74:1 | 4.5:1 | Cumple |
+
+| Claro | Blanco sobre Primary (botones) | `#FFFFFF` / `#0F0F9E` | 13.27:1 | 4.5:1 | Cumple |
+
+| Claro | Blanco sobre Maroon (ruta 1, cabeceras) | `#FFFFFF` / `#7A0C0F` | 11.13:1 | 4.5:1 | Cumple |
+
+| Claro | Blanco 85 % sobre Maroon (lema) | `#EBDBDB` / `#7A0C0F` | 8.31:1 | 4.5:1 | Cumple |
+
+| Claro | Blanco sobre OrangeRoute (número ruta 2) | `#FFFFFF` / `#C2570C` | 4.50:1 | 4.5:1 | Cumple |
+
+| Claro | OrangeRoute sobre blanco (borde chip / línea) | `#C2570C` / `#FFFFFF` | 4.50:1 | 3.0:1 | Cumple |
+
+| Claro | Maroon sobre blanco (línea ruta 1) | `#7A0C0F` / `#FFFFFF` | 11.13:1 | 3.0:1 | Cumple |
+
+| Claro | GreenFg sobre GreenBg (Hay asientos) | `#1B6B3A` / `#E6F4EA` | 5.76:1 | 4.5:1 | Cumple |
+
+| Claro | AmberFg sobre AmberBg (Casi lleno) | `#8A5A00` / `#FFF3CD` | 5.35:1 | 4.5:1 | Cumple |
+
+| Claro | RedFg sobre RedBg (Lleno / error) | `#B3261E` / `#FDECEC` | 5.72:1 | 4.5:1 | Cumple |
+
+| Claro | GreenFg sobre superficie (EN VIVO) | `#1B6B3A` / `#FFFFFF` | 6.54:1 | 4.5:1 | Cumple |
+
+| Claro | AmberFg sobre superficie (DEMO) | `#8A5A00` / `#FFFFFF` | 5.93:1 | 4.5:1 | Cumple |
+
+| Claro | RedFg sobre superficie (Cerrar sesión) | `#B3261E` / `#FFFFFF` | 6.54:1 | 4.5:1 | Cumple |
+
+| Claro | Blanco sobre RedFg (botón del diálogo) | `#FFFFFF` / `#B3261E` | 6.54:1 | 4.5:1 | Cumple |
+
+| Claro | Outline (switch, campo de texto) sobre superficie | `#767887` / `#FFFFFF` | 4.37:1 | 3.0:1 | Cumple |
+
+| Oscuro | Texto principal sobre superficie | `#EDEDF2` / `#1C1C21` | 14.54:1 | 4.5:1 | Cumple |
+
+| Oscuro | Texto principal sobre fondo | `#EDEDF2` / `#121214` | 16.03:1 | 4.5:1 | Cumple |
+
+| Oscuro | onSurfaceVariant sobre superficie | `#B8B9C4` / `#1C1C21` | 8.71:1 | 4.5:1 | Cumple |
+
+| Oscuro | Primary sobre superficie | `#A5A8FF` / `#1C1C21` | 7.79:1 | 4.5:1 | Cumple |
+
+| Oscuro | onPrimary sobre Primary (botones) | `#0B0B6B` / `#A5A8FF` | 7.57:1 | 4.5:1 | Cumple |
+
+| Oscuro | Primary sobre primaryContainer | `#A5A8FF` / `#2A2A5A` | 6.11:1 | 4.5:1 | Cumple |
+
+| Oscuro | onPrimaryContainer sobre primaryContainer | `#E3E3FF` / `#2A2A5A` | 10.59:1 | 4.5:1 | Cumple |
+
+| Oscuro | Texto de tarjetas azules (Perfil, Ayuda) sobre Primary | `#0B0B6B` / `#A5A8FF` | 7.57:1 | 4.5:1 | Cumple |
+
+| Oscuro | Verde de estado (EN VIVO) sobre superficie | `#7FD69A` / `#1C1C21` | 9.69:1 | 4.5:1 | Cumple |
+
+| Oscuro | Ámbar de estado (DEMO) sobre superficie | `#F2C14E` / `#1C1C21` | 10.11:1 | 4.5:1 | Cumple |
+
+| Oscuro | Rojo (Cerrar sesión) sobre superficie | `#FFB4AB` / `#1C1C21` | 10.00:1 | 4.5:1 | Cumple |
+
+| Oscuro | Outline (switch, campo de texto) sobre superficie | `#8E909C` / `#1C1C21` | 5.35:1 | 3.0:1 | Cumple |
+
+| Alto contraste claro | Texto secundario = Ink sobre superficie | `#1B1B1F` / `#FFFFFF` | 17.17:1 | 4.5:1 | Cumple |
+
+| Alto contraste claro | Outline negro sobre superficie | `#000000` / `#FFFFFF` | 21.00:1 | 3.0:1 | Cumple |
+
+| Alto contraste oscuro | Texto secundario = #EDEDF2 sobre superficie | `#EDEDF2` / `#1C1C21` | 14.54:1 | 4.5:1 | Cumple |
+
 | Alto contraste oscuro | Outline blanco sobre superficie | `#FFFFFF` / `#1C1C21` | 16.97:1 | 3.0:1 | Cumple |
 
 ### Combinaciones que fallaban antes y cómo se corrigieron
